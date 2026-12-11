@@ -1,0 +1,39 @@
+# Ambiente virtual e caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+credentials*.json
+secrets.*1
+
+# Segredos e variáveis locais
+.env
+
+# Logs e arquivos auxiliares SQLite
+*.log
+*.db-journal
+*.db-wal
+*.db-shm
+
+# IDEs
+.vscode/
+.idea/
+
+# Banco de dados e arquivos dentro de data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sql
+*.bak
+data/*
+!data/.gitkeep
+
+# Logs
+*.log
+logs/

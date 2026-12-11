@@ -1,0 +1,13 @@
+# Framework Assíncrono do Telegram (Routers, CallbackData, FSM, Middlewares)
+aiogram>=3.13.1,<4.0.0
+
+# ORM Assíncrono + Driver SQLite Async (fácil migração futura para PostgreSQL via asyncpg)
+SQLAlchemy[asyncio]>=2.0.35,<3.0.0
+aiosqlite>=0.20.0,<1.0.0
+
+# Configurações tipadas via arquivo .env
+pydantic-settings>=2.5.0,<3.0.0
+
+# Testes automatizados assíncronos
+pytest>=8.3.0,<9.0.0
+pytest-asyncio>=0.24.0,<1.0.0
