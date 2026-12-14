@@ -16,12 +16,16 @@ from infogcope.infrastructure.database.repositories.sqlalchemy_perdas_repo impor
     SQLAlchemyConsumoIrregularRepository,
 )
 from infogcope.presentation.telegram.callbacks import (
+    ConsumoIrregularCageceCB,
+    ConsumoIrregularRankingCB,
     ConsumoIrregularScopeCB,
     ConsumoIrregularSHCB,
     ConsumoIrregularUnidadeCB,
     PerdasMenuCB,
 )
 from infogcope.presentation.telegram.keyboards.perdas_kb import (
+    build_cagece_rankings_kb,
+    build_cagece_submenu_kb,
     build_consumo_irregular_result_kb,
     build_consumo_irregular_scope_kb,
     build_sh_candidates_kb,
@@ -66,14 +70,33 @@ async def escolher_abrangencia_ci(callback: CallbackQuery, state: FSMContext) ->
 
 
 # -----------------------------------------------------------------------------
-# PASSO 2A: Abrangência CAGECE (Consulta Global sem filtro)
+# PASSO 2A: Abrangência CAGECE -> Submenu (Resumo da Companhia | Rankings)
 # -----------------------------------------------------------------------------
 @router.callback_query(ConsumoIrregularScopeCB.filter(F.scope == "cagece"))
-async def consultar_ci_cagece(
+async def abrir_submenu_cagece_ci(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    """Exibe o submenu de CAGECE (Global): Resumo da Companhia ou Rankings."""
+    await state.clear()
+    await _editar_seguro(
+        callback,
+        texto=(
+            "🌐 <b>Área de Consumo Irregular — CAGECE (Global)</b>\n\n"
+            "Escolha o tipo de visualização:"
+        ),
+        reply_markup=build_cagece_submenu_kb(),
+    )
+    await callback.answer()
+
+
+@router.callback_query(ConsumoIrregularCageceCB.filter(F.action == "resumo"))
+async def consultar_ci_cagece_resumo(
     callback: CallbackQuery,
     session: AsyncSession,
     state: FSMContext,
 ) -> None:
+    """Exibe o resumo consolidado da companhia (visão global)."""
     await state.clear()
     use_case = _build_use_case(session)
     resumo = await use_case.executar_global()
@@ -86,7 +109,51 @@ async def consultar_ci_cagece(
     await _editar_seguro(
         callback,
         texto=texto,
-        reply_markup=build_consumo_irregular_result_kb(origem="scope"),
+        reply_markup=build_consumo_irregular_result_kb(origem="cagece"),
+    )
+    await callback.answer()
+
+
+@router.callback_query(ConsumoIrregularCageceCB.filter(F.action == "rankings"))
+async def abrir_rankings_cagece_ci(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    """Exibe os tipos de rankings disponíveis na visão CAGECE (Global)."""
+    await state.clear()
+    await _editar_seguro(
+        callback,
+        texto=(
+            "🏆 <b>Rankings — CAGECE (Global)</b>\n\n"
+            "Selecione o indicador para visualizar o ranking:"
+        ),
+        reply_markup=build_cagece_rankings_kb(),
+    )
+    await callback.answer()
+
+
+@router.callback_query(ConsumoIrregularRankingCB.filter())
+async def consultar_ci_ranking(
+    callback: CallbackQuery,
+    callback_data: ConsumoIrregularRankingCB,
+    state: FSMContext,
+) -> None:
+    """[PLUGAR CONSULTA DE RANKING AQUI]: Placeholder inicial dos rankings."""
+    await state.clear()
+    titulos_ranking = {
+        "volume": "Volume Irregular (m³)",
+        "imoveis": "Imóveis Irregulares",
+        "areas": "Quantidade de Áreas",
+    }
+    titulo = titulos_ranking.get(callback_data.tipo, callback_data.tipo)
+    texto = (
+        f"🏆 <b>Ranking — {titulo}</b>\n\n"
+        "Módulo estruturado e pronto para integração com os dados do banco."
+    )
+    await _editar_seguro(
+        callback,
+        texto=texto,
+        reply_markup=build_consumo_irregular_result_kb(origem="cagece_rankings"),
     )
     await callback.answer()
 

@@ -7,6 +7,8 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from infogcope.domain.entities.consumo_irregular import SistemaHidricoInfo
 from infogcope.presentation.telegram.callbacks import (
+    ConsumoIrregularCageceCB,
+    ConsumoIrregularRankingCB,
     ConsumoIrregularScopeCB,
     ConsumoIrregularSHCB,
     ConsumoIrregularUnidadeCB,
@@ -69,6 +71,56 @@ def build_consumo_irregular_scope_kb() -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
+def build_cagece_submenu_kb() -> InlineKeyboardMarkup:
+    """Submenu de CAGECE (Global): Resumo da Companhia e Rankings."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="📊 Resumo da Companhia",
+        callback_data=ConsumoIrregularCageceCB(action="resumo"),
+    )
+    builder.button(
+        text="🏆 Rankings",
+        callback_data=ConsumoIrregularCageceCB(action="rankings"),
+    )
+    builder.button(
+        text="⬅️ Abrangência",
+        callback_data=PerdasMenuCB(topic="consumo_irregular"),
+    )
+    builder.button(
+        text="🏠 Menu Principal",
+        callback_data=MainMenuCB(action="home"),
+    )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def build_cagece_rankings_kb() -> InlineKeyboardMarkup:
+    """Lista de tipos de rankings disponíveis dentro de CAGECE (Global)."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="💧 Ranking por Volume Irregular (m³)",
+        callback_data=ConsumoIrregularRankingCB(tipo="volume"),
+    )
+    builder.button(
+        text="🏠 Ranking por Imóveis Irregulares",
+        callback_data=ConsumoIrregularRankingCB(tipo="imoveis"),
+    )
+    builder.button(
+        text="📍 Ranking por Qtd. de Áreas",
+        callback_data=ConsumoIrregularRankingCB(tipo="areas"),
+    )
+    builder.button(
+        text="⬅️ Voltar para CAGECE",
+        callback_data=ConsumoIrregularScopeCB(scope="cagece"),
+    )
+    builder.button(
+        text="🏠 Menu Principal",
+        callback_data=MainMenuCB(action="home"),
+    )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
 def build_unidades_kb() -> InlineKeyboardMarkup:
     """Grade de botões das Unidades (2 por linha) + navegação de retorno."""
     builder = InlineKeyboardBuilder()
@@ -116,7 +168,21 @@ def build_sh_candidates_kb(candidatos: list[SistemaHidricoInfo]) -> InlineKeyboa
 def build_consumo_irregular_result_kb(origem: str = "scope") -> InlineKeyboardMarkup:
     """Botões de ação rápida abaixo do cartão de indicadores."""
     builder = InlineKeyboardBuilder()
-    if origem == "unidades":
+    if origem == "cagece":
+        builder.button(
+            text="⬅️ Voltar para CAGECE",
+            callback_data=ConsumoIrregularScopeCB(scope="cagece"),
+        )
+    elif origem == "cagece_rankings":
+        builder.button(
+            text="🏆 Outros Rankings",
+            callback_data=ConsumoIrregularCageceCB(action="rankings"),
+        )
+        builder.button(
+            text="⬅️ Voltar para CAGECE",
+            callback_data=ConsumoIrregularScopeCB(scope="cagece"),
+        )
+    elif origem == "unidades":
         builder.button(
             text="🏢 Outra Unidade",
             callback_data=ConsumoIrregularScopeCB(scope="unidades"),

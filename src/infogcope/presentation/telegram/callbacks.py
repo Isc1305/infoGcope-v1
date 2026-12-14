@@ -27,6 +27,18 @@ class ConsumoIrregularScopeCB(CallbackData, prefix="ci_sc"):
     scope: str   # "cagece" | "unidades" | "sh"
 
 
+class ConsumoIrregularCageceCB(CallbackData, prefix="ci_cg"):
+    """Submenu de CAGECE (Global): Resumo da Companhia ou Rankings."""
+
+    action: str  # "resumo" | "rankings"
+
+
+class ConsumoIrregularRankingCB(CallbackData, prefix="ci_rk"):
+    """Escolha do tipo de ranking dentro de CAGECE (Global) -> Rankings."""
+
+    tipo: str    # "volume" | "imoveis" | "areas"
+
+
 class ConsumoIrregularUnidadeCB(CallbackData, prefix="ci_un"):
     """Seleção de Unidade específica (mapeada para `unidades.sigla` no banco)."""
 
