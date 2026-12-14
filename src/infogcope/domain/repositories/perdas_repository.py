@@ -5,6 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from infogcope.domain.entities.consumo_irregular import (
+    RankingConsumoIrregular,
     ResumoConsumoIrregular,
     SistemaHidricoInfo,
 )
@@ -44,6 +45,15 @@ class ConsumoIrregularRepository(ABC):
     @abstractmethod
     async def listar_todos_sh(self) -> list[SistemaHidricoInfo]:
         """Lista todos os SHs cadastrados (útil para sugestões quando o termo não é encontrado)."""
+
+    @abstractmethod
+    async def consultar_ranking_unidades(
+        self,
+        criterio: str,
+        *,
+        competencia: str | None = None,
+    ) -> RankingConsumoIrregular | None:
+        """Retorna o ranking de Unidades ordenado do maior para o menor pelo critério."""
 
 
 class IndicadoresPerdasRepository(ABC):

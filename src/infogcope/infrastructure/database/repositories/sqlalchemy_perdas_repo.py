@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from infogcope.domain.entities.consumo_irregular import (
     AreaPorTipo,
+    ItemRankingUnidade,
+    RankingConsumoIrregular,
     ResumoConsumoIrregular,
     SistemaHidricoInfo,
 )
@@ -64,15 +66,10 @@ class SQLAlchemyConsumoIrregularRepository(ConsumoIrregularRepository):
         4. Quantidade de áreas medidas e estimadas -> SUM(CASE WHEN tipo_apontamento = ...)
         """
         # Resolve competência alvo (padrão: mês mais recente do banco)
-        if competencia is None:
-            comp_atual = await self.obter_competencia_atual()
-            if comp_atual is None:
-                return None
-            competencia_iso, competencia_br = comp_atual
-        else:
-            competencia_iso = competencia
-            ano, mes = competencia.split("-")
-            competencia_br = f"{mes}/{ano}"
+        comp_resolvida = await self._resolver_competencia(competencia)
+        if comp_resolvida is None:
+            return None
+        competencia_iso, competencia_br = comp_resolvida
 
         # Monta filtros dinâmicos compartilhados entre as duas queries
         filtros = [ApontamentoConsumoIrregularModel.competencia == competencia_iso]
@@ -249,6 +246,89 @@ class SQLAlchemyConsumoIrregularRepository(ConsumoIrregularRepository):
             )
             for r in rows
         ]
+
+    async def consultar_ranking_unidades(
+        self,
+        criterio: str,
+        *,
+        competencia: str | None = None,
+    ) -> RankingConsumoIrregular | None:
+        """Agrega indicadores por Unidade e ordena do maior para o menor pelo critério."""
+        comp_resolvida = await self._resolver_competencia(competencia)
+        if comp_resolvida is None:
+            return None
+        competencia_iso, competencia_br = comp_resolvida
+
+        vol_expr = func.coalesce(func.sum(ApontamentoConsumoIrregularModel.volume_m3), 0.0)
+        imov_expr = func.coalesce(func.sum(ApontamentoConsumoIrregularModel.qtd_imoveis), 0.0)
+        areas_expr = func.count(AreaConsumoIrregularModel.id)
+
+        ordenacoes = {
+            "volume": (vol_expr.desc(), imov_expr.desc(), UnidadeModel.codigo.asc()),
+            "imoveis": (imov_expr.desc(), vol_expr.desc(), UnidadeModel.codigo.asc()),
+            "areas": (areas_expr.desc(), vol_expr.desc(), UnidadeModel.codigo.asc()),
+        }
+        order_by_cols = ordenacoes.get(criterio)
+        if order_by_cols is None:
+            raise ValueError(f"Critério de ranking inválido: {criterio!r}")
+
+        stmt = (
+            select(
+                UnidadeModel.codigo.label("unidade_codigo"),
+                UnidadeModel.sigla.label("unidade_sigla"),
+                vol_expr.label("volume_irregular"),
+                imov_expr.label("qtd_imoveis"),
+                areas_expr.label("qtd_areas"),
+            )
+            .select_from(ApontamentoConsumoIrregularModel)
+            .join(
+                AreaConsumoIrregularModel,
+                AreaConsumoIrregularModel.id == ApontamentoConsumoIrregularModel.area_id,
+            )
+            .join(
+                SetorAbastecimentoModel,
+                SetorAbastecimentoModel.id == AreaConsumoIrregularModel.setor_id,
+            )
+            .join(
+                SistemaHidricoModel,
+                SistemaHidricoModel.id == SetorAbastecimentoModel.sh_id,
+            )
+            .join(UnidadeModel, UnidadeModel.id == SistemaHidricoModel.unidade_id)
+            .where(ApontamentoConsumoIrregularModel.competencia == competencia_iso)
+            .group_by(UnidadeModel.id, UnidadeModel.codigo, UnidadeModel.sigla)
+            .order_by(*order_by_cols)
+        )
+
+        rows = (await self._session.execute(stmt)).all()
+        if not rows:
+            return None
+
+        itens = [
+            ItemRankingUnidade(
+                posicao=idx,
+                unidade_codigo=r.unidade_codigo,
+                unidade_sigla=r.unidade_sigla,
+                volume_irregular_m3=round(float(r.volume_irregular), 2),
+                qtd_imoveis_irregulares=round(float(r.qtd_imoveis), 2),
+                qtd_areas=int(r.qtd_areas),
+            )
+            for idx, r in enumerate(rows, start=1)
+        ]
+
+        return RankingConsumoIrregular(
+            criterio=criterio,
+            competencia=competencia_iso,
+            competencia_br=competencia_br,
+            itens=itens,
+        )
+
+    async def _resolver_competencia(
+        self, competencia: str | None
+    ) -> tuple[str, str] | None:
+        if competencia is None:
+            return await self.obter_competencia_atual()
+        ano, mes = competencia.split("-")
+        return competencia, f"{mes}/{ano}"
 
     async def _obter_codigo_unidade(self, sigla: str) -> str | None:
         stmt = select(UnidadeModel.codigo).where(UnidadeModel.sigla == sigla)

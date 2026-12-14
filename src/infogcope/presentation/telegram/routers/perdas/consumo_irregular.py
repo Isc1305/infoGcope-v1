@@ -31,7 +31,10 @@ from infogcope.presentation.telegram.keyboards.perdas_kb import (
     build_sh_candidates_kb,
     build_unidades_kb,
 )
-from infogcope.presentation.telegram.presenters import renderizar_resumo_consumo_irregular
+from infogcope.presentation.telegram.presenters import (
+    renderizar_ranking_unidades,
+    renderizar_resumo_consumo_irregular,
+)
 from infogcope.presentation.telegram.states.perdas_states import ConsumoIrregularStates
 
 router = Router(name="perdas_consumo_irregular_router")
@@ -136,20 +139,19 @@ async def abrir_rankings_cagece_ci(
 async def consultar_ci_ranking(
     callback: CallbackQuery,
     callback_data: ConsumoIrregularRankingCB,
+    session: AsyncSession,
     state: FSMContext,
 ) -> None:
-    """[PLUGAR CONSULTA DE RANKING AQUI]: Placeholder inicial dos rankings."""
+    """Exibe o ranking de Unidades ordenado do maior para o menor pelo indicador."""
     await state.clear()
-    titulos_ranking = {
-        "volume": "Volume Irregular (m³)",
-        "imoveis": "Imóveis Irregulares",
-        "areas": "Quantidade de Áreas",
-    }
-    titulo = titulos_ranking.get(callback_data.tipo, callback_data.tipo)
-    texto = (
-        f"🏆 <b>Ranking — {titulo}</b>\n\n"
-        "Módulo estruturado e pronto para integração com os dados do banco."
-    )
+    use_case = _build_use_case(session)
+    ranking = await use_case.executar_ranking_unidades(callback_data.tipo)
+
+    if ranking is None:
+        texto = "⚠️ Nenhum apontamento de consumo irregular encontrado para gerar o ranking."
+    else:
+        texto = renderizar_ranking_unidades(ranking)
+
     await _editar_seguro(
         callback,
         texto=texto,

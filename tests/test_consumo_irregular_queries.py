@@ -52,3 +52,28 @@ async def test_consulta_por_nome_sh_sem_acento(use_case: ConsultarConsumoIrregul
     assert resultado.encontrado_unico is not None
     assert "ÁGUA FRIA" in resultado.encontrado_unico.escopo_titulo
     assert resultado.encontrado_unico.qtd_areas_totais == 20
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("criterio", "extrator"),
+    [
+        ("volume", lambda i: i.volume_irregular_m3),
+        ("imoveis", lambda i: i.qtd_imoveis_irregulares),
+        ("areas", lambda i: i.qtd_areas),
+    ],
+)
+async def test_ranking_unidades_ordenacao_decrescente(
+    use_case: ConsultarConsumoIrregularUseCase,
+    criterio: str,
+    extrator,
+) -> None:
+    ranking = await use_case.executar_ranking_unidades(criterio)
+    assert ranking is not None
+    assert ranking.competencia == "2026-10"
+    assert len(ranking.itens) == 6
+    assert [item.posicao for item in ranking.itens] == [1, 2, 3, 4, 5, 6]
+    valores = [extrator(item) for item in ranking.itens]
+    assert valores == sorted(valores, reverse=True)
+    assert ranking.itens[0].unidade_sigla == "MTS"
+    assert sum(item.qtd_areas for item in ranking.itens) == 249

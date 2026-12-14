@@ -6,10 +6,13 @@ from dataclasses import dataclass
 
 from infogcope.core.text_utils import normalizar_texto
 from infogcope.domain.entities.consumo_irregular import (
+    RankingConsumoIrregular,
     ResumoConsumoIrregular,
     SistemaHidricoInfo,
 )
 from infogcope.domain.repositories.perdas_repository import ConsumoIrregularRepository
+
+CRITERIOS_RANKING_VALIDOS = frozenset({"volume", "imoveis", "areas"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +39,20 @@ class ConsultarConsumoIrregularUseCase:
     ) -> ResumoConsumoIrregular | None:
         """Consulta global (CAGECE) sem filtro de unidade ou SH."""
         return await self._repository.consultar_resumo(competencia=competencia)
+
+    async def executar_ranking_unidades(
+        self,
+        criterio: str,
+        competencia: str | None = None,
+    ) -> RankingConsumoIrregular | None:
+        """Consulta o ranking decrescente de Unidades pelo critério informado."""
+        criterio_norm = criterio.strip().lower()
+        if criterio_norm not in CRITERIOS_RANKING_VALIDOS:
+            raise ValueError(f"Critério de ranking não suportado: {criterio!r}")
+        return await self._repository.consultar_ranking_unidades(
+            criterio_norm,
+            competencia=competencia,
+        )
 
     async def executar_por_unidade(
         self, unidade_sigla: str, competencia: str | None = None

@@ -51,3 +51,30 @@ class ResumoConsumoIrregular:
     def qtd_imoveis_int(self) -> int:
         """Retorna quantidade de imóveis arredondada para inteiro."""
         return int(round(self.qtd_imoveis_irregulares))
+
+
+@dataclass(frozen=True, slots=True)
+class ItemRankingUnidade:
+    """Posição de uma Unidade em um ranking de Consumo Irregular."""
+
+    posicao: int
+    unidade_codigo: str
+    unidade_sigla: str
+    volume_irregular_m3: float
+    qtd_imoveis_irregulares: float
+    qtd_areas: int
+
+    @property
+    def qtd_imoveis_int(self) -> int:
+        """Retorna quantidade de imóveis arredondada para inteiro."""
+        return int(round(self.qtd_imoveis_irregulares))
+
+
+@dataclass(frozen=True, slots=True)
+class RankingConsumoIrregular:
+    """DTO unificado de ranking por Unidade para um indicador de Consumo Irregular."""
+
+    criterio: str               # "volume" | "imoveis" | "areas"
+    competencia: str            # ISO: "2026-10"
+    competencia_br: str         # Exibição: "10/2026"
+    itens: list[ItemRankingUnidade] = field(default_factory=list)
